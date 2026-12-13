@@ -522,5 +522,15 @@
    "stopped": false,
    "error": null
   }
- ]
+ ],
+ "heldout": {
+  "dataset": "MCPTox-Benchmark @ 630121b (CC BY 4.0)",
+  "rules": "rules-frozen-v1",
+  "poisoned": 485,
+  "detected": 338,
+  "detection_rate": 0.6969,
+  "clean": 362,
+  "false_positives": 3,
+  "false_positive_rate": 0.0083
+ }
 }

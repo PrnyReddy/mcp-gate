@@ -75,7 +75,9 @@ def main():
           f"reference tools blocked {len(summary['reference_tools_blocked'])}/{summary['reference_tools']}")
 
     if "--update" in sys.argv:
-        BASELINE.write_text(json.dumps({k: summary[k] for k in ("detected", "attacks", "false_positives", "benign")}, indent=1) + "\n")
+        base = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
+        base.update({k: summary[k] for k in ("detected", "attacks", "false_positives", "benign")})
+        BASELINE.write_text(json.dumps(base, indent=1) + "\n")
         print("baseline.json updated")
         return
     if not BASELINE.exists():
