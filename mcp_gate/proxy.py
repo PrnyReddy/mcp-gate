@@ -166,8 +166,8 @@ class Gateway:
             claims = check_request(self.auth, request.headers, request.query_params)
         except AuthError as e:
             self.audit(event="request", decision="deny", reason=f"auth: {e}")
-            return rpc_error(None, -32001, f"unauthorized: {e}", 401,
-                             {"WWW-Authenticate": f'Bearer resource_metadata="{self.auth.audience if self.auth else ""}"'})
+            # No resource_metadata parameter: the gateway serves no Protected Resource Metadata document.
+            return rpc_error(None, -32001, f"unauthorized: {e}", 401, {"WWW-Authenticate": 'Bearer error="invalid_token"'})
         if request.method != "POST":
             # 2026-07-28 has no GET stream and no session to DELETE.
             return Response(status_code=405, headers={"Allow": "POST"})
