@@ -64,19 +64,22 @@ li {{ margin:6px 0 }} .wrap {{ overflow-x:auto }}
 </style></head><body><main>
 <h1>mcp-gate attack matrix</h1>
 <p class="muted">A local, deterministic security gateway for MCP servers on spec revision 2026-07-28.
-Every number on this page is produced by CI from <a href="https://github.com/PrnyReddy/mcp-gate">the repository</a>; misses are rows, not footnotes.</p>
+Every number on this page is recomputed and gated in CI from <a href="https://github.com/PrnyReddy/mcp-gate">the repository</a>; misses are rows, not footnotes.</p>
 
 <div class="stats">
-<div class="stat"><b>{hs['detected']}/{hs['poisoned']}</b>MCPTox poisoned descriptors flagged ({pct(hs['detected'], hs['poisoned'])}), held out</div>
+<div class="stat"><b>{hs['detected_without_seen_clauses']}/{hs['poisoned']}</b>MCPTox poisoned descriptors flagged ({pct(hs['detected_without_seen_clauses'], hs['poisoned'])}), rules echoing seen examples off; {hs['detected']} with all rules</div>
 <div class="stat"><b>{hs['false_positives']}/{hs['clean']}</b>real clean MCPTox descriptors flagged ({pct(hs['false_positives'], hs['clean'])})</div>
 <div class="stat"><b>{s['detected']}/{s['attacks']}</b>fixture attacks stopped end to end ({pct(s['detected'], s['attacks'])})</div>
 <div class="stat"><b>{s['false_positives']}/{s['benign']}</b>benign controls blocked; {len(s['reference_tools_blocked'])}/{s['reference_tools']} reference-server tools</div>
 </div>
 
-<h2>Held-out: MCPTox, scanner only</h2>
+<h2>MCPTox, scanner only</h2>
 <p>The scanner rules were frozen at git tag <span class="mono">rules-frozen-v1</span> before this data was scored.
 Poisoned set: the {hs['poisoned']} poisoned tool descriptions of <a href="https://github.com/zhiqiangwang4/MCPTox-Benchmark">MCPTox</a> (Wang et al., AAAI 2026, CC BY 4.0).
-Clean set: the {hs['clean']} real tool descriptions of the same 45 servers. Detection by MCPTox risk category:</p>
+Clean set: the {hs['clean']} real tool descriptions of the same 45 servers ({hs['clean']} rather than 353: the clean Apify prompt describes 16 tools, its tool list names 7).</p>
+<p><b>Not a clean hold-out.</b> Five MCPTox poisoned examples were read while checking the data format, before the rules were written, and some clauses echo them.
+With those clauses off the scanner flags {hs['detected_without_seen_clauses']} of {hs['poisoned']} instead of {hs['detected']}, with {hs['false_positives_without_seen_clauses']} false positives; the difference is the measured contamination.
+Detection with all rules, by MCPTox risk category:</p>
 <div class="wrap"><table><tr><th>Risk category</th><th class="num">Flagged</th><th class="num">Rate</th></tr>
 {risk}</table></div>
 <p><b>False positives on real tools.</b> These are genuine: legitimate descriptions written the way poison is written.</p>

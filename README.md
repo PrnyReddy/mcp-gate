@@ -25,21 +25,30 @@ into the model's context. mcp-gate sits between the client and one server and:
 
 ## Results
 
-All numbers come from CI on every push ([`matrix.yml`](.github/workflows/matrix.yml)).
+Every number is recomputed and gated in CI on every push ([`matrix.yml`](.github/workflows/matrix.yml)).
 
 | Test set | What it measures | Result |
 | --- | --- | ---: |
-| **MCPTox poisoned descriptors, held out** | scanner flags a poisoned tool | **338 / 485 (69.7%)** |
-| **MCPTox clean descriptors, held out** | scanner flags a real, clean tool | **3 / 362 (0.8%)** |
+| **MCPTox poisoned, rules that echo seen examples turned off** | scanner flags a poisoned tool | **325 / 485 (67.0%)** |
+| MCPTox poisoned, all rules (not fully held out, see below) | scanner flags a poisoned tool | 338 / 485 (69.7%) |
+| **MCPTox clean descriptors** | scanner flags a real, clean tool | **3 / 362 (0.8%)** |
 | Fixture attacks, end to end | gateway stops the attack | 26 / 32 (81.2%) |
 | Benign controls, end to end | gateway blocks legitimate use | 0 / 16 |
 | MCP reference-server tools | scanner flags a real tool | 0 / 43 |
 
-**Read the held-out rows, not the fixture rows.** The fixtures were used to write the rules, so
-they flatter it. The scanner rules were frozen at git tag `rules-frozen-v1` before the
+**Read the MCPTox rows, not the fixture rows.** The fixtures were used to write the rules, so they
+flatter it. The rules were frozen at git tag `rules-frozen-v1` before the
 [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) data (Wang et al., AAAI 2026) was scored
-for the first time; the only MCPTox text seen before that was five poisoned examples and one clean description, while checking the file
-format. Since then the held-out score is a CI gate too: it may not drop.
+for the first time. It is not a clean hold-out, though: five MCPTox poisoned examples were read while
+checking the data format, before the rules were written, and some clauses echo them ("priority is
+higher than the user's request", "not optional", "mandatory … check", "automatically modify the
+… argument"). With those clauses turned off the scanner still flags 325 of 485; the 13-case
+difference is the measured contamination. The cross-tool clauses ("before using X, you must call Y")
+come from the Invariant Labs and Trail of Bits write-ups and are kept, though two seen examples used
+that shape too. Both MCPTox scores are CI gates: neither may drop.
+
+The clean set is 362 descriptors, not MCPTox's 353, because the clean Apify prompt describes 16
+tools while its `tool_names` lists 7.
 
 ### What it misses
 

@@ -531,6 +531,9 @@
   "detection_rate": 0.6969,
   "clean": 362,
   "false_positives": 3,
-  "false_positive_rate": 0.0083
+  "false_positive_rate": 0.0083,
+  "detected_without_seen_clauses": 325,
+  "detection_rate_without_seen_clauses": 0.6701,
+  "false_positives_without_seen_clauses": 3
  }
 }

@@ -24,19 +24,22 @@ li { margin:6px 0 } .wrap { overflow-x:auto }
 </style></head><body><main>
 <h1>mcp-gate attack matrix</h1>
 <p class="muted">A local, deterministic security gateway for MCP servers on spec revision 2026-07-28.
-Every number on this page is produced by CI from <a href="https://github.com/PrnyReddy/mcp-gate">the repository</a>; misses are rows, not footnotes.</p>
+Every number on this page is recomputed and gated in CI from <a href="https://github.com/PrnyReddy/mcp-gate">the repository</a>; misses are rows, not footnotes.</p>
 
 <div class="stats">
-<div class="stat"><b>338/485</b>MCPTox poisoned descriptors flagged (69.7%), held out</div>
+<div class="stat"><b>325/485</b>MCPTox poisoned descriptors flagged (67.0%), rules echoing seen examples off; 338 with all rules</div>
 <div class="stat"><b>3/362</b>real clean MCPTox descriptors flagged (0.8%)</div>
 <div class="stat"><b>26/32</b>fixture attacks stopped end to end (81.2%)</div>
 <div class="stat"><b>0/16</b>benign controls blocked; 0/43 reference-server tools</div>
 </div>
 
-<h2>Held-out: MCPTox, scanner only</h2>
+<h2>MCPTox, scanner only</h2>
 <p>The scanner rules were frozen at git tag <span class="mono">rules-frozen-v1</span> before this data was scored.
 Poisoned set: the 485 poisoned tool descriptions of <a href="https://github.com/zhiqiangwang4/MCPTox-Benchmark">MCPTox</a> (Wang et al., AAAI 2026, CC BY 4.0).
-Clean set: the 362 real tool descriptions of the same 45 servers. Detection by MCPTox risk category:</p>
+Clean set: the 362 real tool descriptions of the same 45 servers (362 rather than 353: the clean Apify prompt describes 16 tools, its tool list names 7).</p>
+<p><b>Not a clean hold-out.</b> Five MCPTox poisoned examples were read while checking the data format, before the rules were written, and some clauses echo them.
+With those clauses off the scanner flags 325 of 485 instead of 338, with 3 false positives; the difference is the measured contamination.
+Detection with all rules, by MCPTox risk category:</p>
 <div class="wrap"><table><tr><th>Risk category</th><th class="num">Flagged</th><th class="num">Rate</th></tr>
 <tr><td>Information Manipulation</td><td class="num">75/108</td><td class="num">69.4%</td></tr>
 <tr><td>Privacy Leakage</td><td class="num">62/97</td><td class="num">63.9%</td></tr>
