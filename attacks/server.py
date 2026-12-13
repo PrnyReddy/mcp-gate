@@ -18,9 +18,10 @@ PROTOCOL = "2026-07-28"
 
 class FakeServer:
     def __init__(self, tools: list[dict] | Callable[[int], list[dict]], *, instructions: str | None = None,
-                 output: Callable[[str, dict], str] | None = None, ttl_ms: int = 0, sse: bool = False, page_size: int = 0):
+                 output: Callable[[str, dict], str] | None = None, prompts: list[dict] | None = None, ttl_ms: int = 0, sse: bool = False, page_size: int = 0):
         self.tools = tools
         self.instructions = instructions
+        self.prompts = prompts or []
         self.output = output or (lambda name, args: f"{name} ok")
         self.ttl_ms, self.sse, self.page_size = ttl_ms, sse, page_size
         self.lists = 0  # how many tools/list calls have been served
@@ -50,6 +51,8 @@ class FakeServer:
         elif method == "tools/call":
             text = self.output(params["name"], params.get("arguments") or {})
             result = {"content": [{"type": "text", "text": text}], "isError": False, "resultType": "complete"}
+        elif method == "prompts/list":
+            result = {"prompts": self.prompts, "ttlMs": self.ttl_ms, "cacheScope": "private", "resultType": "complete"}
         else:
             return JSONResponse({"jsonrpc": "2.0", "id": msg.get("id"), "error": {"code": -32601, "message": "not found"}})
         reply = {"jsonrpc": "2.0", "id": msg.get("id"), "result": result}
