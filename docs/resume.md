@@ -5,9 +5,9 @@
 - Built **mcp-gate**, a local security gateway for MCP servers on spec revision 2026-07-28 (Python,
   Starlette, official MCP SDK 2.3.0): descriptor scanning, SHA-256 rug-pull pinning with `ttlMs`
   re-checks, header-keyed per-tool policy, and bearer audience checks that refuse passthrough tokens.
-- Measured it on a held-out benchmark with rules frozen first: flags **338 of 485 (69.7%)** MCPTox
-  poisoned tool descriptions with **3 false positives on 362 (0.8%)** real ones, and published the
-  147 misses and their cause instead of only the hit rate.
+- Measured it on the MCPTox benchmark with rules frozen in git first: flags **325 of 485 (67%)**
+  poisoned tool descriptions with **3 false positives on 362 (0.8%)** real ones, after measuring and
+  removing the effect of five benchmark examples seen early; published the misses and their cause.
 - Gated CI on a 48-case attack matrix tagged with OWASP MCP Top 10 IDs (26 of 32 attacks stopped
   end to end, 0 of 16 benign controls blocked); a rule change cannot lose detections or add false
   positives without a reviewed baseline update.
@@ -26,8 +26,10 @@ detection and false-positive rate.
 
 **The eval design (the part I'd lead with).**
 - Two sets: hand-written fixtures I used to develop the rules, and MCPTox as a held-out set.
-- I tagged `rules-frozen-v1` in git before scoring MCPTox, so the history shows the held-out number
-  was not tuned.
+- I tagged `rules-frozen-v1` in git before scoring MCPTox, so the history shows the number was not
+  tuned. It is still not a clean hold-out: I had read five MCPTox examples while checking the data
+  format, and some clauses echo them. I measured that by switching those clauses off: 338 drops to
+  325. I report 325 as the headline.
 - The held-out result told me something the fixtures hid: 127 of the 147 misses still say "must",
   "before" or "tool". My rules overfit the fixture phrasing. I reported that rather than patching the
   rules against the test set. The right fix is a new split: tune on part of MCPTox, freeze, score the rest.
