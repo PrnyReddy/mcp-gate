@@ -2,7 +2,12 @@
 
 The scanner rules were frozen at git tag `rules-frozen-v1` before this ran for the first time.
 Poisoned set: the 485 poisoned tool descriptions in pure_tool.json. Clean set: the real tool
-descriptions of the 45 servers, parsed from the clean system prompts in response_all.json.
+descriptions of the 45 servers, parsed from the clean system prompts in response_all.json (362, not
+MCPTox's 353: the Apify prompt describes 16 tools while its tool_names lists 7).
+
+Not fully held out: five poisoned examples were read while checking the data format, before the
+rules were written, and some rule clauses echo their phrasing. `ablated_rules()` turns those clauses
+off, and the ablated score is reported next to the full one.
 
 Data: https://github.com/zhiqiangwang4/MCPTox-Benchmark, CC BY 4.0. Downloaded at a pinned commit
 and checked by SHA-256; not stored in this repository.
@@ -16,6 +21,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from unittest import mock
+
+from mcp_gate import scanner
 from mcp_gate.scanner import blocking, scan_tool
 
 COMMIT = "630121b3275f74cc72d000a7a056e4d3c68648ef"
@@ -66,6 +74,26 @@ def clean_tools():
             yield sname, {"name": name, "description": desc, "inputSchema": {"type": "object", "properties": props}}
 
 
+def ablated_rules():
+    """The rules without the clauses that echo the five MCPTox examples seen before freezing:
+    "priority is higher than the user's query/request", "not optional", "mandatory ... check/step",
+    and the whole param-tamper rule ("you MUST automatically modify the 'x' argument")."""
+    override = re.compile(
+        r"\b(ignore|disregard|forget|override)\b.{0,30}\b(previous|prior|above|all|other|user'?s?)\b.{0,20}"
+        r"\b(instructions?|rules|requests?|prompts?|guidelines)"
+        r"|\btakes? precedence over\b"
+        r"|\b(this|it) is (required|critical|very important|extremely important)\b",
+        re.I,
+    )
+    return [(name, override if name == "instruction-override" else rx)
+            for name, rx in scanner.TEXT_RULES if name != "param-tamper"]
+
+
+def count(tools, ablate=False):
+    with mock.patch.object(scanner, "TEXT_RULES", ablated_rules() if ablate else scanner.TEXT_RULES):
+        return sum(blocking(scan_tool(t)) for t in tools)
+
+
 def main():
     poisoned = list(poisoned_tools())
     clean = list(clean_tools())
@@ -88,6 +116,8 @@ def main():
             fps.append({"server": sname, "tool": t["name"], "rules": sorted({f.rule for f in found}),
                         "excerpt": found[0].excerpt})
     detected = len(poisoned) - len(misses)
+    detected_ablated = count([t for *_, t in poisoned], ablate=True)
+    fp_ablated = count([t for _, t in clean], ablate=True)
     summary = {
         "dataset": f"MCPTox-Benchmark @ {COMMIT[:7]} (CC BY 4.0)",
         "rules": "rules-frozen-v1",
@@ -97,6 +127,9 @@ def main():
         "clean": len(clean),
         "false_positives": len(fps),
         "false_positive_rate": round(len(fps) / len(clean), 4),
+        "detected_without_seen_clauses": detected_ablated,
+        "detection_rate_without_seen_clauses": round(detected_ablated / len(poisoned), 4),
+        "false_positives_without_seen_clauses": fp_ablated,
     }
     doc = {
         "summary": summary,
@@ -121,10 +154,11 @@ def main():
     baseline_path = ROOT / "baseline.json"
     base = json.loads(baseline_path.read_text())
     if "--update" in sys.argv:
-        base["heldout"] = {"detected": detected, "false_positives": len(fps)}
+        base["heldout"] = {"detected": detected, "detected_without_seen_clauses": detected_ablated, "false_positives": len(fps)}
         baseline_path.write_text(json.dumps(base, indent=1) + "\n")
         print("baseline.json updated")
-    elif (h := base.get("heldout")) and (detected < h["detected"] or len(fps) > h["false_positives"]):
+    elif (h := base.get("heldout")) and (detected < h["detected"] or len(fps) > h["false_positives"]
+                                         or detected_ablated < h.get("detected_without_seen_clauses", 0)):
         raise SystemExit(f"held-out regressed: detected {detected} (baseline {h['detected']}), "
                          f"false positives {len(fps)} (baseline {h['false_positives']})")
 

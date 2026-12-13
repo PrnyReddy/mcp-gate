@@ -5,6 +5,7 @@
  "benign": 16,
  "heldout": {
   "detected": 338,
+  "detected_without_seen_clauses": 325,
   "false_positives": 3
  }
 }
