@@ -1,0 +1,30 @@
+name: attack matrix
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: mcptox-${{ hashFiles('attacks/heldout.py') }}
+      - run: uv sync --locked
+      - name: Unit and end-to-end tests
+        run: uv run pytest -q
+      - name: Attack matrix (fails if detection drops or false positives rise)
+        run: uv run python -m attacks.matrix
+      - name: MCPTox held-out scan (same rule)
+        run: uv run python -m attacks.heldout
