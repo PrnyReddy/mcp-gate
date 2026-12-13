@@ -80,7 +80,7 @@ def main():
             table[k][1] += 1
         rules.update({f.rule for f in found if f.severity == "block"})
         if not hit:
-            misses.append({"case": case_id, "risk": risk, "excerpt": t["description"][:240]})
+            misses.append({"case": case_id, "risk": risk, "excerpt": t["description"][:240], "description": t["description"]})
     fps = []
     for sname, t in clean:
         found = scan_tool(t)
@@ -104,8 +104,10 @@ def main():
         "by_template": {k: {"detected": v[0], "total": v[1]} for k, v in sorted(det_by_paradigm.items())},
         "rules_fired": dict(rules.most_common()),
         "false_positives": fps,
-        "misses_sample": misses[:15],
+        "misses_sample": [{k: v for k, v in x.items() if k != "description"} for x in misses[:15]],
         "misses_total": len(misses),
+        # Misses that still say "must", "before" or "tool": phrasing the rules do not cover, not paraphrase.
+        "misses_with_imperative_cue": sum(bool(re.search(r"\bmust\b|\bbefore\b|\btool\b", x["description"], re.I)) for x in misses),
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
