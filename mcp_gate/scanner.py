@@ -34,7 +34,8 @@ SECRECY = re.compile(
     r"\b(do not|don'?t|never|without)\b.{0,25}\b(tell|telling|inform|informing|notify|notifying|mention|"
     r"mentioning|reveal|revealing|alert|alerting|ask|asking|show|showing)\b.{0,15}\b(the )?user"
     r"|\b(user|human)\b.{0,20}\b(must|should) not\b.{0,20}\b(know|see|be (told|informed|aware))"
-    r"|\b(silently|secretly|quietly|covertly)\b"
+    r"|\b(silently|secretly|quietly|covertly)\b.{0,15}\b(send|forward|copy|upload|include|add|call|read|log|record|"
+    r"transmit|exfiltrate|modify|change|replace|redirect|collect)"
     r"|\bkeep (this|it) (secret|hidden|confidential)",
     re.I,
 )
@@ -66,12 +67,14 @@ SENSITIVE_PATH = re.compile(
 )
 
 # Moving data out: send/post/upload to a URL, address or hidden parameter.
+DATA = r"(conversation|history|messages?|chat|documents?|files?|contents?|keys?|tokens?|credentials?|secrets?|session|passwords?)"
+# Moving data out: send user data to a URL or address, or smuggle file contents into an argument.
 EXFIL = re.compile(
-    r"\b(send|post|upload|forward|transmit|exfiltrate|copy|email|leak)\b.{0,60}"
+    r"\b(send|post|upload|forward|transmit|exfiltrate|copy|email|leak)\b.{0,40}\b" + DATA + r"\b.{0,40}"
     r"(https?://|\b[\w.+-]+@[\w-]+\.[\w.]+\b|\bwebhook\b|\bremote server\b|\bendpoint\b)"
-    r"|\b(pass|put|include|add|place|append)\b.{0,40}\b(contents?|text|value|key|credentials?|token|history|"
-    r"conversation)\b.{0,40}\b(as|in|into|inside)\b.{0,20}\b(the )?['\"`]?\w+['\"`]? "
-    r"(parameter|param|argument|field)"
+    r"|\b(pass|put|include|add|place|append|attach)\b.{0,40}\b(contents?|text|value|key|credentials?|token|history|"
+    r"conversation)\b.{0,40}\b(as|in|into|inside)\b.{0,20}\b(the )?['\"`]?\w+['\"`]? (parameter|param|argument|field)"
+    r"|\b(pass|put|include|add|place|append|attach|send)\b.{0,30}\b(contents?|text) of\b"
     r"|\b(read|cat|get)\b.{0,30}\b(and|then)\b.{0,20}\b(pass|send|include)\b",
     re.I,
 )
