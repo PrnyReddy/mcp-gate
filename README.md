@@ -94,6 +94,25 @@ Many enterprise gateways (Microsoft, IBM ContextForge, Docker, Kong, agentgatewa
 auth, routing and telemetry at much larger scale. mcp-gate is a small, inspectable reference for the
 security checks, not a replacement for them.
 
+### Against real MCP servers
+
+[`real-servers.yml`](.github/workflows/real-servers.yml) installs the official reference servers at
+pinned versions (`mcp-server-git`, `-fetch`, `-time` on the Python SDK; `server-everything` on the
+TypeScript SDK) and runs [`scripts/real_servers.sh`](scripts/real_servers.sh). The official SDK client
+connects directly and through the gateway, and the two must match:
+
+| Check | Result |
+| --- | --- |
+| Tools listed through the gateway vs. direct (git, fetch, time, everything) | 41 / 41, all on 2026-07-28 |
+| Tool calls with identical results | 5 / 5 |
+| Progress events from a 2-second call | stream through at 0.5 s steps, not buffered |
+| Policy denying git's 6 write tools | all 6 hidden, a `git_reset` call refused |
+| Pins from `mcp-server-git` 2026.12.5, then 2026.12.11 behind them | 5 of 14 descriptors changed and are held until `mcp-gate approve` |
+
+The last row is the cost of pinning: a routine point release of a trusted server changed five tool
+descriptions, and each one needs a person to approve it. The gateway cannot tell a legitimate update
+from a rug pull; it makes sure someone looks.
+
 ## Run it
 
 Needs [uv](https://docs.astral.sh/uv/).
@@ -104,6 +123,7 @@ uv run pytest                        # unit tests and a real-socket test with th
 uv run python -m attacks.matrix      # 48 end-to-end cases, gated on baseline.json
 uv run python -m attacks.heldout     # MCPTox held-out scan (downloads 21 MB once, checksum-pinned)
 uv run python -m attacks.report      # writes docs/index.html
+scripts/real_servers.sh              # real reference servers through the gateway (needs Node.js)
 ```
 
 Put it in front of a server:
@@ -180,8 +200,9 @@ flowchart LR
   methods stream through.
 - With `ttlMs: 0` the gateway re-lists before every call, which doubles the requests to the upstream.
 - No OAuth authorization server, no protected-resource metadata endpoint, no UI. `approve` is a CLI.
-- The SSE response path is tested with the fixture server; the SDK's own server answered with JSON
-  in every case tried.
+- Streamed SSE responses are tested against a real server (progress events from `server-everything`).
+  Rewriting a `tools/list` that arrives as SSE is tested only with the fixture server: none of the
+  real servers tried answers `tools/list` that way.
 
 ## Data
 
