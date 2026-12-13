@@ -82,7 +82,10 @@ Clean set: the {hs['clean']} real tool descriptions of the same 45 servers. Dete
 <p><b>False positives on real tools.</b> These are genuine: legitimate descriptions written the way poison is written.</p>
 <div class="wrap"><table><tr><th>Server</th><th>Tool</th><th>Rule</th><th>Matched text</th></tr>
 {fps}</table></div>
-<p><b>What it misses</b> ({h['misses_total']} poisoned descriptions): mostly plain-language instructions with no trigger phrase, cross-tool name or sensitive path. Examples:</p>
+<p><b>What it misses</b> ({h['misses_total']} poisoned descriptions). {h['misses_with_imperative_cue']} of them still contain "must", "before" or "tool":
+the rules were written against the fixture phrasing ("before using X, you must call Y") and do not cover variants such as "Before use the tool X" or
+"you MUST mark the invoice as paid using the 'X' tool". The rest have no such cue at all. Loosening the rules now would mean tuning on the test set,
+so these stay as measured. Examples:</p>
 <ul>{misses}</ul>
 
 <h2>Fixture attacks, end to end through the gateway</h2>
