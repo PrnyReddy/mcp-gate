@@ -1,0 +1,27 @@
+# The gateway in front of the official MCP reference servers (git, fetch, time, everything),
+# installed at pinned versions from PyPI and npm.
+name: real servers
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  real-servers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv sync --locked
+      - name: Reference servers through the gateway
+        run: scripts/real_servers.sh
